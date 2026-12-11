@@ -5,7 +5,8 @@ using namespace daisy;
 using namespace daisy::seed;
 
 DaisyPod hw;
-CpuLoadMeter loadMeter;
+Parameter tempo_p;
+Parameter subDivison_p;
 
 struct Buffer {
     const unsigned char* ptr;
@@ -18,24 +19,13 @@ struct Bank {
     bool active;
 };
 
-enum SubDivison {
-    QUARTER = 1,
-    EIGHTH = 2,
-    TRIPLET = 3,
-    SIXTEENTH = 4,
-    FIVETUPLET = 5,
-    SIXTUPLET = 6,
-    SEVENTUPLET = 7,
-    THIRTYSECOND = 8,
-};
-
 Buffer highWoodBlock;
 Buffer midWoodBlock;
 Buffer lowWoodBlock;
 
 class PolySampler {
     public:
-        float process() {
+        float Process() {
             int sample = 0;
             for (int i = 0; i < 8; i++) {
                 if (this->bank[i].active) {
@@ -65,9 +55,9 @@ class PolySampler {
 class BeatMachine {
     public:
         void init(PolySampler* polySampler) {
-            this->beatsPerMinute = 100;
-            this->beatsPerMeasure = 2;
-            this->subDivison = TRIPLET;
+            this->beatsPerMinute = 60;
+            this->beatsPerMeasure = 4;
+            this->subDivison = 1;
             this->active = false;
             
             this->polySampler = polySampler;
@@ -91,9 +81,9 @@ class BeatMachine {
             }
             this->beatsPerMeasure = bpm;
         }
-        void setSubDivsion(SubDivison subDivison) {
+        void setSubDivsion(int subDivison) {
             if (subDivison < 1 || subDivison > 8) {
-                subDivison = QUARTER;
+                subDivison = 1;
             }
             this->subDivison = subDivison;
         }
@@ -107,14 +97,14 @@ class BeatMachine {
         int getBeatsPerMeasure() {
             return this->beatsPerMeasure;
         }
-        SubDivison getSubDivison() {
+        int getSubDivison() {
             return this->subDivison;
         }
         bool getActive() {
             return this->active;
         }
 
-        void process() {
+        void Process() {
             if (!this->active) {
                 return;
             }
@@ -141,7 +131,7 @@ class BeatMachine {
     private:
         int beatsPerMinute;
         int beatsPerMeasure;
-        SubDivison subDivison;
+        int subDivison;
         bool active;
         
         PolySampler* polySampler;
@@ -154,7 +144,7 @@ BeatMachine beatMachine;
 
 void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::InterleavingOutputBuffer out, size_t size) {
     for (size_t i = 0; i < size; i += 2) {
-        float sample = polySampler.process();
+        float sample = polySampler.Process();
         out[i] = sample;
         out[i + 1] = sample;
     }
@@ -169,18 +159,31 @@ int main(void) {
     lowWoodBlock.ptr = Low_bin;
     lowWoodBlock.size = Low_bin_len;
 
+    beatMachine.init(&polySampler);
+
     hw.Init();
-    hw.seed.StartLog();
     hw.SetAudioBlockSize(4);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_16KHZ);
-    loadMeter.Init(hw.AudioSampleRate(), hw.AudioBlockSize());
 
-    beatMachine.init(&polySampler);
-    beatMachine.setActive(true);
+    tempo_p.Init(hw.knob1, 5, 300, Parameter::LINEAR);
+    subDivison_p.Init(hw.knob2, 1, 8, Parameter::LINEAR);
+    
+    hw.seed.StartLog();
+    hw.StartAdc();
 
     hw.StartAudio(AudioCallback);
 
     while (1) {
-        beatMachine.process();
+        hw.ProcessDigitalControls();
+
+        // Controls for beats per measure
+        if (hw.button1.RisingEdge()) {
+            beatMachine.setActive(!beatMachine.getActive());
+        }
+        beatMachine.setBeatsPerMinute(tempo_p.Process());
+        beatMachine.setSubDivsion(subDivison_p.Process());
+        beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + hw.encoder.Increment());
+
+        beatMachine.Process();
     }
 }
