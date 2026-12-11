@@ -43,6 +43,9 @@ int main(void)
     /** Initialize our test tone */
     osc.Init(hw.AudioSampleRate());
 
+    // hw.StartLog(true);
+    // hw.PrintLine("Init");
+
     /** And start the audio callback */
     hw.StartAudio(AudioCallback);
     while(1)

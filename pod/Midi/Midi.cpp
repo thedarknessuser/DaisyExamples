@@ -77,6 +77,8 @@ int main(void)
     hw.Init();
     hw.SetAudioBlockSize(4);
     hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
+    hw.seed.StartLog(true);
+    hw.seed.PrintLine("Init");
     System::Delay(250);
 
     // Synthesis
