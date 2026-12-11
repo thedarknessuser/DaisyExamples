@@ -54,15 +54,14 @@ class PolySampler {
 
 class BeatMachine {
     public:
-        void init(PolySampler* polySampler) {
+        void Init(PolySampler* polySampler) {
             this->beatsPerMinute = 60;
             this->beatsPerMeasure = 4;
             this->subDivison = 1;
             this->active = false;
             
             this->polySampler = polySampler;
-            this->timeCounter = 0;
-            this->timeResolution = 4;
+            this->resetAuxillary();
         }
         
         void setBeatsPerMinute(int bpm) {
@@ -109,24 +108,27 @@ class BeatMachine {
                 return;
             }
 
-            int cyclesBetweenBeats = int (1000.0 * (60.0 / this->beatsPerMinute));
-            int cyclesBetweenMeasures = cyclesBetweenBeats * this->beatsPerMeasure;
-            int cyclesBetweenSubDivison = cyclesBetweenBeats / this->subDivison;
-
-            cyclesBetweenBeats /= timeResolution;
-            cyclesBetweenMeasures /= timeResolution;
-            cyclesBetweenSubDivison /= timeResolution;
-
-            if (this->timeCounter % cyclesBetweenMeasures == 0) {
+            if (this->timeCounter > this->nextDownbeat) {
+                updateBeatTimes();
+                this->nextUpbeat = this->nextDownbeat + this->timeBetweenSubDivison;
+                this->nextBeat = this->nextDownbeat + this->timeBetweenBeats;
+                this->nextDownbeat += timeBetweenMeasures;
                 this->polySampler->addPlayback(highWoodBlock);
-            } else if (this->timeCounter % cyclesBetweenBeats == 0) {
+            }
+            if (this->timeCounter > this->nextBeat) {
+                updateBeatTimes();
+                this->nextUpbeat = this->nextBeat + this->timeBetweenSubDivison;
+                this->nextBeat += this->timeBetweenBeats;
                 this->polySampler->addPlayback(midWoodBlock);
-            } else if (this->timeCounter % cyclesBetweenSubDivison == 0) {
+            }
+            if (this->timeCounter > this->nextUpbeat) {
+                updateBeatTimes();
+                this->nextUpbeat += this->timeBetweenSubDivison;
                 this->polySampler->addPlayback(lowWoodBlock);
             }
 
-            System::Delay(timeResolution);
-            this->timeCounter += 1;
+            System::Delay(this->timeResolution);
+            this->timeCounter += this->timeResolution;
         }
     private:
         int beatsPerMinute;
@@ -137,6 +139,32 @@ class BeatMachine {
         PolySampler* polySampler;
         int timeCounter;
         int timeResolution;
+
+        int timeBetweenMeasures;
+        int timeBetweenBeats;
+        int timeBetweenSubDivison;
+
+        int nextDownbeat;
+        int nextBeat;
+        int nextUpbeat;
+
+        void resetAuxillary() {
+            this->timeCounter = 0;
+            this->timeResolution = 4;
+
+            this->nextDownbeat = 0;
+            this->nextBeat = 0;
+            this->nextUpbeat = 0;
+
+            this->timeBetweenMeasures = 0;
+            this->timeBetweenBeats = 0;
+            this->timeBetweenSubDivison = 0;
+        }
+        void updateBeatTimes() {
+            this->timeBetweenBeats = int (1000.0 * (60.0 / this->beatsPerMinute));
+            this->timeBetweenMeasures = timeBetweenBeats * this->beatsPerMeasure;
+            this->timeBetweenSubDivison = timeBetweenBeats / this->subDivison;
+        }
 };
 
 PolySampler polySampler;
@@ -159,13 +187,13 @@ int main(void) {
     lowWoodBlock.ptr = Low_bin;
     lowWoodBlock.size = Low_bin_len;
 
-    beatMachine.init(&polySampler);
+    beatMachine.Init(&polySampler);
 
     hw.Init();
     hw.SetAudioBlockSize(4);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_16KHZ);
 
-    tempo_p.Init(hw.knob1, 5, 300, Parameter::LINEAR);
+    tempo_p.Init(hw.knob1, 30, 300, Parameter::LINEAR);
     subDivison_p.Init(hw.knob2, 1, 8, Parameter::LINEAR);
     
     hw.seed.StartLog();
