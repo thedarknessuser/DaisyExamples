@@ -231,26 +231,23 @@ int main(void) {
     uint8_t buffer[] =
     {
         0x00, // Command stream
-
-        0xAE, // Display OFF
-
-        0xD5, 0x80, // Clock divide ratio
-        0xA8, 0x1F, // Multiplex ratio: 32 rows
-        0xD3, 0x00, // Display offset
-        0x40,       // Start line
-
+        
         0x8D, 0x14, // Enable internal charge pump
-
-        0x20, 0x00, // Horizontal addressing mode
-
-        0xA1,       // Segment remapping
-        0xC8,       // COM scan direction
-        0xDA, 0x02, // COM pin configuration
-
-        0xA4,       // Normal display mode
         0xA6,       // Normal (not inverted) display
+        0xAF,        // Display ON
 
-        0xAF        // Display ON
+        // 0xD5, 0x80, // Clock divide ratio
+        // 0xA8, 0x1F, // Multiplex ratio: 32 rows
+        // 0xD3, 0x00, // Display offset
+        // 0x40,       // Start line
+
+        // 0x20, 0x00, // Horizontal addressing mode
+
+        // 0xA1,       // Segment remapping
+        // 0xC8,       // COM scan direction
+        // 0xDA, 0x02, // COM pin configuration
+
+        0xA5       // Write every pixel to be on
     };
     
     I2CHandle::Result testResult = i2c1_handle.TransmitBlocking(
