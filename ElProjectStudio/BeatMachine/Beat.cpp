@@ -4,7 +4,15 @@
 using namespace daisy;
 using namespace daisy::seed;
 
-DaisyPod hw;
+DaisySeed hw;
+
+const int num_adc_channels = 1;
+AdcChannelConfig adc_config[num_adc_channels];
+I2CHandle::Config i2c1_config;
+I2CHandle i2c1_handle;
+
+AnalogControl tempo_knob;
+AnalogControl subDivison_knob;
 Parameter tempo_p;
 Parameter subDivison_p;
 
@@ -188,30 +196,59 @@ int main(void) {
     lowWoodBlock.size = Low_bin_len;
 
     beatMachine.Init(&polySampler);
+    beatMachine.setActive(true);
 
     hw.Init();
     hw.SetAudioBlockSize(4);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_16KHZ);
+    hw.StartLog(true);
+    hw.PrintLine("got confirmation message");
 
-    tempo_p.Init(hw.knob1, 30, 300, Parameter::LINEAR);
-    subDivison_p.Init(hw.knob2, 1, 8, Parameter::LINEAR);
+    adc_config[0].InitSingle(A0);
+    hw.adc.Init(adc_config, num_adc_channels);
+    hw.adc.Start();
+
+    tempo_knob.Init(hw.adc.GetPtr(0), 250);
+    tempo_p.Init(tempo_knob, 30, 300, Parameter::LINEAR);
+    // subDivison_p.Init(hw.knob2, 1, 8, Parameter::LINEAR);
     
-    hw.seed.StartLog();
-    hw.StartAdc();
-
-    hw.StartAudio(AudioCallback);
-
-    while (1) {
-        hw.ProcessDigitalControls();
-
-        // Controls for beats per measure
-        if (hw.button1.RisingEdge()) {
-            beatMachine.setActive(!beatMachine.getActive());
+    i2c1_config.periph = I2CHandle::Config::Peripheral::I2C_1;
+    i2c1_config.mode = I2CHandle::Config::Mode::I2C_MASTER;
+    i2c1_config.speed = I2CHandle::Config::Speed::I2C_400KHZ;
+    i2c1_config.pin_config.scl = seed::D11;
+    i2c1_config.pin_config.sda = seed::D12;
+    
+    if (i2c1_handle.Init(i2c1_config) != I2CHandle::Result::OK) { // Throw error if we do not init
+        while (1) {
+            hw.PrintLine("Could not initalize i2c communication.");
+            System::Delay(1000);
         }
-        beatMachine.setBeatsPerMinute(tempo_p.Process());
-        beatMachine.setSubDivsion(subDivison_p.Process());
-        beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + hw.encoder.Increment());
-
-        beatMachine.Process();
     }
+
+    uint8_t buffer[4] = {0, 1, 2, 3};
+    i2c1_handle.TransmitBlocking(
+        0x00, // 0x3C
+        buffer,
+        4,
+        10000
+    );
+
+    hw.PrintLine("did the transfer");
+
+    // hw.StartAudio(AudioCallback);
+
+    // while (1) {
+    //     // hw.ProcessDigitalControls();
+
+    //     // // Controls for beats per measure
+    //     // if (hw.button1.RisingEdge()) {
+    //     //     beatMachine.setActive(!beatMachine.getActive());
+    //     // }
+    //     beatMachine.setBeatsPerMinute(tempo_p.Process());
+    //     hw.PrintLine("%d", hw.adc.Get(0));
+    //     // beatMachine.setSubDivsion(subDivison_p.Process());
+    //     // beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + hw.encoder.Increment());
+
+    //     beatMachine.Process();
+    // }
 }
