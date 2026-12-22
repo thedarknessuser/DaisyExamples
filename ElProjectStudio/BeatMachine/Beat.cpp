@@ -214,7 +214,7 @@ int main(void) {
     
     i2c1_config.periph = I2CHandle::Config::Peripheral::I2C_1;
     i2c1_config.mode = I2CHandle::Config::Mode::I2C_MASTER;
-    i2c1_config.speed = I2CHandle::Config::Speed::I2C_400KHZ;
+    i2c1_config.speed = I2CHandle::Config::Speed::I2C_100KHZ;
     i2c1_config.pin_config.scl = seed::D11;
     i2c1_config.pin_config.sda = seed::D12;
     
@@ -225,15 +225,46 @@ int main(void) {
         }
     }
 
-    uint8_t buffer[4] = {0, 1, 2, 3};
-    i2c1_handle.TransmitBlocking(
-        0x00, // 0x3C
+    // uint8_t buffer[4] = {0x40, 0xFF, 0x81, 0x42};
+    // uint8_t buffer[3] = {0x00, 0xAF, 0xA5}; // Turn the display on, then set every pixel to be shining, then refresh the monitor
+    
+    uint8_t buffer[] =
+    {
+        0x00, // Command stream
+
+        0xAE, // Display OFF
+
+        0xD5, 0x80, // Clock divide ratio
+        0xA8, 0x1F, // Multiplex ratio: 32 rows
+        0xD3, 0x00, // Display offset
+        0x40,       // Start line
+
+        0x8D, 0x14, // Enable internal charge pump
+
+        0x20, 0x00, // Horizontal addressing mode
+
+        0xA1,       // Segment remapping
+        0xC8,       // COM scan direction
+        0xDA, 0x02, // COM pin configuration
+
+        0xA4,       // Normal display mode
+        0xA6,       // Normal (not inverted) display
+
+        0xAF        // Display ON
+    };
+    
+    I2CHandle::Result testResult = i2c1_handle.TransmitBlocking(
+        0x3C,
         buffer,
-        4,
-        10000
+        sizeof(buffer),
+        1000
     );
 
-    hw.PrintLine("did the transfer");
+    if (testResult == I2CHandle::Result::OK) {
+        hw.PrintLine("did the transfer");
+    } else {
+        hw.PrintLine("did not do the transfer");
+    }
 
     // hw.StartAudio(AudioCallback);
 
