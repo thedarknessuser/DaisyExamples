@@ -1,6 +1,7 @@
 #include "daisy_seed.h"
 #include "daisysp.h"
 #include "AudioLib.h"
+#include "Monitor.h"
 
 using namespace daisy;
 using namespace daisy::seed;
@@ -9,9 +10,6 @@ DaisySeed hw;
 
 const int num_adc_channels = 1;
 AdcChannelConfig adc_config[num_adc_channels];
-I2CHandle::Config i2c1_config;
-I2CHandle i2c1_handle;
-
 AnalogControl tempo_knob;
 AnalogControl subDivison_knob;
 Parameter tempo_p;
@@ -19,6 +17,7 @@ Parameter subDivison_p;
 
 PolySampler polySampler;
 BeatMachine beatMachine;
+Monitor monitor;
 
 void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::InterleavingOutputBuffer out, size_t size) {
     for (size_t i = 0; i < size; i += 2) {
@@ -29,9 +28,6 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
 }
 
 int main(void) {
-    beatMachine.Init(&polySampler);
-    beatMachine.setActive(true);
-
     hw.Init();
     hw.SetAudioBlockSize(4);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_16KHZ);
@@ -45,19 +41,6 @@ int main(void) {
     tempo_knob.Init(hw.adc.GetPtr(0), 250);
     tempo_p.Init(tempo_knob, 30, 300, Parameter::LINEAR);
     // subDivison_p.Init(hw.knob2, 1, 8, Parameter::LINEAR);
-    
-    i2c1_config.periph = I2CHandle::Config::Peripheral::I2C_1;
-    i2c1_config.mode = I2CHandle::Config::Mode::I2C_MASTER;
-    i2c1_config.speed = I2CHandle::Config::Speed::I2C_100KHZ;
-    i2c1_config.pin_config.scl = seed::D11;
-    i2c1_config.pin_config.sda = seed::D12;
-    
-    if (i2c1_handle.Init(i2c1_config) != I2CHandle::Result::OK) { // Throw error if we do not init
-        while (1) {
-            hw.PrintLine("Could not initalize i2c communication.");
-            System::Delay(1000);
-        }
-    }
 
     // uint8_t buffer[4] = {0x40, 0xFF, 0x81, 0x42};
     // uint8_t buffer[3] = {0x00, 0xAF, 0xA5}; // Turn the display on, then set every pixel to be shining, then refresh the monitor
@@ -96,6 +79,11 @@ int main(void) {
     // } else {
     //     hw.PrintLine("did not do the transfer");
     // }
+
+    beatMachine.Init(&polySampler);
+    beatMachine.setActive(true);
+
+    monitor.Init();
 
     hw.StartAudio(AudioCallback);
 
