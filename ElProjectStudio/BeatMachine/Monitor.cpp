@@ -66,8 +66,6 @@ I2CHandle::Result Monitor::clearScreen() {
     return this->sendData(data_buffer, sizeof(data_buffer));
 }
 I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
-    // Determine the columns/pages I need to overwrite and send a command to select that range
-        // This involves truncating the x and y inputs to be multiples of 16 and using the size of the str
     x %= 8;
     y %= 2;
 
@@ -96,8 +94,22 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
         }
 
         uint8_t data_buffer[48] = {0};
-        memset(data_buffer, 0b01010101, sizeof(data_buffer)); // Only using 4 bits per page column. In this case even numbered bits determine the light. 0b01010101
+        // memset(data_buffer, 0b01010101, sizeof(data_buffer)); // Only using 4 bits per page column. In this case even numbered bits determine the light. 0b01010101
         
+        int ascii_address = str[itr] * 48;
+        // Iterate page by page and bitmap column by bitmap column
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 6; j++) {
+                uint8_t b1 = fontdata_6x8[ascii_address + (i * 12) + j];
+                uint8_t b2 = fontdata_6x8[ascii_address + (i + 12) + j + 6];
+
+                uint8_t result = (b1 << 0) | (b1 << 2) | (b2 << 4) | (b2 << 6);
+                // Write an indentical result to two adjacent bytes
+                data_buffer[(((i * 6) + j) * 2)] = result;
+                data_buffer[(((i * 6) + j) * 2) + 1] = result;
+            }
+        }
+
         if (this->sendData(data_buffer, sizeof(data_buffer)) == I2CHandle::Result::ERR) {
             return I2CHandle::Result::ERR;
         }

@@ -31,7 +31,7 @@ int main(void) {
     hw.Init();
     hw.SetAudioBlockSize(4);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_16KHZ);
-    hw.StartLog(true);
+    hw.StartLog();
     hw.PrintLine("got print confirmation message");
 
     adc_config[0].InitSingle(A0);
