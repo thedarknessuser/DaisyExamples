@@ -84,21 +84,29 @@ int main(void) {
     beatMachine.setActive(true);
 
     monitor.Init(&hw);
+    monitor.printString("tempo:", 0, 0);
+    monitor.printString("meter:", 0, 1);
 
     hw.StartAudio(AudioCallback);
 
     while (1) {
         // hw.ProcessDigitalControls();
 
+        // Update beat machine
         // // Controls for beats per measure
         // if (hw.button1.RisingEdge()) {
         //     beatMachine.setActive(!beatMachine.getActive());
         // }
         beatMachine.setBeatsPerMinute(tempo_p.Process());
-        // hw.PrintLine("%d", hw.adc.Get(0));
+        hw.PrintLine("%d", hw.adc.Get(0));
         // beatMachine.setSubDivsion(subDivison_p.Process());
         // beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + hw.encoder.Increment());
 
         beatMachine.Process();
+
+        // Update display
+        int tempo = beatMachine.getBeatsPerMinute();
+        const char tempo_str[3] = {static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
+        monitor.printString(tempo_str, 6, 0); 
     }
 }

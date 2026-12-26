@@ -24,9 +24,6 @@ I2CHandle::Result Monitor::Init(DaisySeed* hw) {
         return I2CHandle::Result::ERR;
     }
 
-
-    this->printString("temp:023", 0, 0);
-
     uint8_t init_buffer[] =
     {   
         0x8D, 0x14, // Enable internal charge pump
@@ -72,7 +69,7 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
     int itr = 0;
     while (str[itr]) {
         // Step 1: Calculate the start and end column for this character.
-        int start = (x + itr) * 16;
+        int start = (x + itr) * 14;
         int end = start + 11;
 
         if (start > 0x7F || end > 0x7F) {
@@ -87,7 +84,7 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
         command_buffer[4] = end; // End column is based on user input.
         command_buffer[5] = 0x22; // Set page range
         command_buffer[6] = y * 4; // Lower range based on user input
-        command_buffer[7] = command_buffer[7] + 3; // Upper range fixed offset from lower range
+        command_buffer[7] = command_buffer[6] + 3; // Upper range fixed offset from lower range
         
         if (this->sendCommands(command_buffer, sizeof(command_buffer)) == I2CHandle::Result::ERR) {
             return I2CHandle::Result::ERR;
@@ -101,7 +98,7 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 6; j++) {
                 uint8_t b1 = fontdata_6x8[ascii_address + (i * 12) + j];
-                uint8_t b2 = fontdata_6x8[ascii_address + (i + 12) + j + 6];
+                uint8_t b2 = fontdata_6x8[ascii_address + (i * 12) + j + 6];
 
                 uint8_t result = (b1 << 0) | (b1 << 2) | (b2 << 4) | (b2 << 6);
                 // Write an indentical result to two adjacent bytes
