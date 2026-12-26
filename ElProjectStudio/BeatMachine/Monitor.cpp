@@ -6,19 +6,26 @@
 using namespace daisy;
 using namespace daisy::seed;
 
-I2CHandle::Result Monitor::Init() {
+I2CHandle::Result Monitor::Init(DaisySeed* hw) {
     this->i2c1_config.periph = I2CHandle::Config::Peripheral::I2C_1;
     this->i2c1_config.mode = I2CHandle::Config::Mode::I2C_MASTER;
     this->i2c1_config.speed = I2CHandle::Config::Speed::I2C_100KHZ;
     this->i2c1_config.pin_config.scl = seed::D11;
     this->i2c1_config.pin_config.sda = seed::D12;
     this->address = 0x3C;
+
+    this->hw = hw;
     
     if (i2c1_handle.Init(i2c1_config) == I2CHandle::Result::ERR) { // Return error if we do not init
         return I2CHandle::Result::ERR;
     }
 
-    this->clearScreen();
+    if (this->clearScreen() == I2CHandle::Result::ERR) {
+        return I2CHandle::Result::ERR;
+    }
+
+
+    this->printString("temp:023", 0, 0);
 
     uint8_t init_buffer[] =
     {   
@@ -45,19 +52,62 @@ I2CHandle::Result Monitor::Init() {
 I2CHandle::Result Monitor::clearScreen() {
     uint8_t command_buffer[] = {
         0x20, 0x00, // Set addresing mode to horizontal
-        0x21, 0x00, 0x40, // Set column range
-        0x22, 0x00, 0x04 // Set page range 
-    }; // NOTE: Something breaks when I set the column range to be the full 0-128. Look into why that is happening.
+        0x21, 0x00, 0x7F, // Set column range
+        0x22, 0x00, 0x07 // Set page range 
+    };
 
-    uint8_t data_buffer[256] = {0};
+    uint8_t data_buffer[1024] = {0};
+    // memset(data_buffer, 0x00, sizeof(data_buffer)); // Only using 4 bits per page column. In this case even numbered bits determine the light. 0b01010101
     
-    this->sendCommands(command_buffer, sizeof(command_buffer));
-    this->sendData(data_buffer, sizeof(data_buffer));
+    if (this->sendCommands(command_buffer, sizeof(command_buffer)) == I2CHandle::Result::ERR) {
+        return I2CHandle::Result::ERR;
+    }
 
-    return I2CHandle::Result::OK;
+    return this->sendData(data_buffer, sizeof(data_buffer));
 }
-I2CHandle::Result Monitor::printString(char* str, int x, int y) {
-    return I2CHandle::Result::ERR;
+I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
+    // Determine the columns/pages I need to overwrite and send a command to select that range
+        // This involves truncating the x and y inputs to be multiples of 16 and using the size of the str
+    x %= 8;
+    y %= 2;
+
+    int itr = 0;
+    while (str[itr]) {
+        // Step 1: Calculate the start and end column for this character.
+        int start = (x + itr) * 16;
+        int end = start + 11;
+
+        if (start > 0x7F || end > 0x7F) {
+            return I2CHandle::Result::ERR; 
+        }
+
+        uint8_t command_buffer[8] = {0};
+        command_buffer[0] = 0x20; // Set addresing mode to horizontal
+        command_buffer[1] = 0x00;
+        command_buffer[2] = 0x21; // Set column range
+        command_buffer[3] = start; // Start column based on user input
+        command_buffer[4] = end; // End column is based on user input.
+        command_buffer[5] = 0x22; // Set page range
+        command_buffer[6] = y * 4; // Lower range based on user input
+        command_buffer[7] = command_buffer[7] + 3; // Upper range fixed offset from lower range
+        
+        if (this->sendCommands(command_buffer, sizeof(command_buffer)) == I2CHandle::Result::ERR) {
+            return I2CHandle::Result::ERR;
+        }
+
+        uint8_t data_buffer[48] = {0};
+        memset(data_buffer, 0b01010101, sizeof(data_buffer)); // Only using 4 bits per page column. In this case even numbered bits determine the light. 0b01010101
+        
+        if (this->sendData(data_buffer, sizeof(data_buffer)) == I2CHandle::Result::ERR) {
+            return I2CHandle::Result::ERR;
+        }
+        
+        itr += 1;
+    }
+
+    this->hw->PrintLine("length is %d", itr);
+    
+    return I2CHandle::Result::OK;
 }
 
 I2CHandle::Result Monitor::sendCommands(uint8_t* data, int data_len) {

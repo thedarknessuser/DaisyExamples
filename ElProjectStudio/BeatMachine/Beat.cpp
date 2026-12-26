@@ -31,7 +31,7 @@ int main(void) {
     hw.Init();
     hw.SetAudioBlockSize(4);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_16KHZ);
-    hw.StartLog();
+    hw.StartLog(true);
     hw.PrintLine("got print confirmation message");
 
     adc_config[0].InitSingle(A0);
@@ -83,7 +83,7 @@ int main(void) {
     beatMachine.Init(&polySampler);
     beatMachine.setActive(true);
 
-    monitor.Init();
+    monitor.Init(&hw);
 
     hw.StartAudio(AudioCallback);
 
@@ -95,7 +95,7 @@ int main(void) {
         //     beatMachine.setActive(!beatMachine.getActive());
         // }
         beatMachine.setBeatsPerMinute(tempo_p.Process());
-        hw.PrintLine("%d", hw.adc.Get(0));
+        // hw.PrintLine("%d", hw.adc.Get(0));
         // beatMachine.setSubDivsion(subDivison_p.Process());
         // beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + hw.encoder.Increment());
 
