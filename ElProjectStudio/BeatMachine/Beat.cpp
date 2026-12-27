@@ -21,23 +21,25 @@ Monitor monitor;
 Joystick joystick;
 
 // Print testing
-bool flicked;
+// bool flicked;
 
 void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::InterleavingOutputBuffer out, size_t size) {    
     for (size_t i = 0; i < size; i += 2) {
         // Update joystick
         joystick.Process();
-        if (joystick.leftFlicked()) {
-            flicked = true;
-        }
         
         // Update beat machine
-        // if (hw.button1.RisingEdge()) {
-        //     beatMachine.setActive(!beatMachine.getActive());
-        // }
         beatMachine.setBeatsPerMinute(tempo_p.Process());
-        // beatMachine.setSubDivsion(subDivison_p.Process());
-        // beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + hw.encoder.Increment());
+        if (joystick.leftFlicked())
+            beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() - 1);
+        if (joystick.rightFlicked())
+            beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + 1);
+        if (joystick.topFlicked())
+            beatMachine.setSubDivsion(beatMachine.getSubDivison() - 1);
+        if (joystick.bottomFlicked())
+            beatMachine.setSubDivsion(beatMachine.getSubDivison() + 1);
+        if (joystick.buttonPressed())
+            beatMachine.setActive(!beatMachine.getActive());
         beatMachine.Process();
 
         float sample = polySampler.Process();
@@ -82,17 +84,19 @@ int main(void) {
         int tempo = beatMachine.getBeatsPerMinute();
         const char tempo_str[3] = {static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
         monitor.printString(tempo_str, 6, 0);
+        const char beat_str[3] = {'0', '/', static_cast<char>('0' + beatMachine.getBeatsPerMeasure())};
+        monitor.printString(beat_str, 6, 1);
 
         // Print statements
-        int speed = static_cast<int>(tempo_p.Value());
-        int x = static_cast<int>(joystick.getXPos() * 100);
-        int y = static_cast<int>(joystick.getYPos() * 100);
+        // int speed = static_cast<int>(tempo_p.Value());
+        // int x = static_cast<int>(joystick.getXPos() * 100);
+        // int y = static_cast<int>(joystick.getYPos() * 100);
         // hw.PrintLine("tempo: %d, x: %d, y: %d", speed, x, y);
         // hw.PrintLine("%d", static_cast<int>(polySampler.getTime()));
 
-        if (flicked) {
-            hw.PrintLine("flicked");
-            flicked = false;
-        }
+        // if (flicked) {
+        //     hw.PrintLine("flicked");
+        //     flicked = false;
+        // }
     }
 }
