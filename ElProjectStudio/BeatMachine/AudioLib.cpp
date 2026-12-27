@@ -80,8 +80,10 @@ void BeatMachine::setSubDivsion(int subDivison) {
     if (!this->active) {
         return;
     }
-    if (subDivison < 1 || subDivison > 8) {
+    if (subDivison < 1) {
         subDivison = 1;
+    } else if (subDivison > 8) {
+        subDivison = 8;
     }
     this->subDivison = subDivison;
     this->resetAuxillary();

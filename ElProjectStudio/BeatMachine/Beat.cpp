@@ -36,10 +36,16 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() - 1);
         if (joystick.rightFlicked())
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + 1);
-        if (joystick.bottomFlicked())
-            beatMachine.setSubDivsion(beatMachine.getSubDivison() - 1);
-        if (joystick.topFlicked())
-            beatMachine.setSubDivsion(beatMachine.getSubDivison() + 1);
+        if (joystick.bottomFlicked()) {
+            int subDivison = beatMachine.getSubDivison();
+            int change = (subDivison == 8 || subDivison == 6) ? 2 : 1;
+            beatMachine.setSubDivsion(subDivison - change);
+        }
+        if (joystick.topFlicked()) {
+            int subDivison = beatMachine.getSubDivison();
+            int change = (subDivison == 4 || subDivison == 6) ? 2 : 1;
+            beatMachine.setSubDivsion(subDivison + change);
+        }
         if (joystick.buttonPressed()) {
             beatMachine.setActive(!beatMachine.getActive());
             displayTrigger = true;
