@@ -117,30 +117,31 @@ void BeatMachine::Process() {
 
     if (this->timeCounter > this->nextDownbeat) {
         updateBeatTimes();
+        this->currentBeat = 0;
+        this->currentSubdivison = 0;
+
         this->nextUpbeat = this->nextDownbeat + this->timeBetweenSubDivison;
         this->nextBeat = this->nextDownbeat + this->timeBetweenBeats;
         this->nextDownbeat += timeBetweenMeasures;
-        
-        this->currentBeat = 0;
-        this->currentSubdivison = 0;
         
         this->polySampler->addPlayback(this->highWoodBlock);
     }
     if (this->timeCounter > this->nextBeat) {
         updateBeatTimes();
-        this->nextUpbeat = this->nextBeat + this->timeBetweenSubDivison;
-        this->nextBeat += this->timeBetweenBeats;
-
         this->currentBeat += 1;
         this->currentSubdivison = 0;
+
+        this->nextUpbeat = this->nextBeat + this->timeBetweenSubDivison;
+        this->nextDownbeat = this->nextBeat + (this->timeBetweenBeats * (this->beatsPerMeasure - this->currentBeat));
+        this->nextBeat += this->timeBetweenBeats;
 
         this->polySampler->addPlayback(this->midWoodBlock);
     }
     if (this->timeCounter > this->nextUpbeat) {
         updateBeatTimes();
-        this->nextUpbeat += this->timeBetweenSubDivison;
-
         this->currentSubdivison += 1;
+
+        this->nextUpbeat += this->timeBetweenSubDivison;
 
         this->polySampler->addPlayback(this->lowWoodBlock);
     }
