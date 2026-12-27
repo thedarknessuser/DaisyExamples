@@ -68,15 +68,18 @@ void BeatMachine::setBeatsPerMesaure(int bpm) {
         bpm = 8;
     }
     this->beatsPerMeasure = bpm;
+    this->resetAuxillary();
 }
 void BeatMachine::setSubDivsion(int subDivison) {
     if (subDivison < 1 || subDivison > 8) {
         subDivison = 1;
     }
     this->subDivison = subDivison;
+    this->resetAuxillary();
 }
 void BeatMachine::setActive(bool active) {
     this->active = active;
+    this->resetAuxillary();
 }
 
 int BeatMachine::getBeatsPerMinute() {
@@ -91,6 +94,13 @@ int BeatMachine::getSubDivison() {
 bool BeatMachine::getActive() {
     return this->active;
 }
+int BeatMachine::getCurrentBeat() {
+    return this->currentBeat;
+}
+int BeatMachine::getCurrentSubdivison() {
+    return this->currentSubdivison;
+}
+
 void BeatMachine::Process() {
     if (!this->active) {
         return;
@@ -101,17 +111,28 @@ void BeatMachine::Process() {
         this->nextUpbeat = this->nextDownbeat + this->timeBetweenSubDivison;
         this->nextBeat = this->nextDownbeat + this->timeBetweenBeats;
         this->nextDownbeat += timeBetweenMeasures;
+        
+        this->currentBeat = 0;
+        this->currentSubdivison = 0;
+        
         this->polySampler->addPlayback(this->highWoodBlock);
     }
     if (this->timeCounter > this->nextBeat) {
         updateBeatTimes();
         this->nextUpbeat = this->nextBeat + this->timeBetweenSubDivison;
         this->nextBeat += this->timeBetweenBeats;
+
+        this->currentBeat += 1;
+        this->currentSubdivison = 0;
+
         this->polySampler->addPlayback(this->midWoodBlock);
     }
     if (this->timeCounter > this->nextUpbeat) {
         updateBeatTimes();
         this->nextUpbeat += this->timeBetweenSubDivison;
+
+        this->currentSubdivison += 1;
+
         this->polySampler->addPlayback(this->lowWoodBlock);
     }
 
@@ -121,12 +142,10 @@ void BeatMachine::resetAuxillary() {
     this->timeCounter = 0;
 
     this->nextDownbeat = 0;
-    this->nextBeat = 0;
-    this->nextUpbeat = 0;
+    this->nextBeat = 1;
+    this->nextUpbeat = 1;
 
-    this->timeBetweenMeasures = 0;
-    this->timeBetweenBeats = 0;
-    this->timeBetweenSubDivison = 0;
+    updateBeatTimes();
 }
 void BeatMachine::updateBeatTimes() {
     this->timeBetweenBeats = int (this->sr * (60.0 / this->beatsPerMinute));

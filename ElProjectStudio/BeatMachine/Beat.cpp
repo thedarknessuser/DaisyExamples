@@ -34,9 +34,9 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() - 1);
         if (joystick.rightFlicked())
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + 1);
-        if (joystick.topFlicked())
-            beatMachine.setSubDivsion(beatMachine.getSubDivison() - 1);
         if (joystick.bottomFlicked())
+            beatMachine.setSubDivsion(beatMachine.getSubDivison() - 1);
+        if (joystick.topFlicked())
             beatMachine.setSubDivsion(beatMachine.getSubDivison() + 1);
         if (joystick.buttonPressed())
             beatMachine.setActive(!beatMachine.getActive());
@@ -64,7 +64,6 @@ int main(void) {
 
     tempo_knob.Init(hw.adc.GetPtr(0), sr);
     tempo_p.Init(tempo_knob, 30, 300, Parameter::LINEAR);
-    // subDivison_p.Init(hw.knob2, 1, 8, Parameter::LINEAR);
 
     polySampler.Init(sr);
 
@@ -73,7 +72,6 @@ int main(void) {
 
     monitor.Init(&hw);
     monitor.printString("tempo:", 0, 0);
-    monitor.printString("meter:", 0, 1);
 
     joystick.Init(sr, hw.adc.GetPtr(1), hw.adc.GetPtr(2), D0);
 
@@ -84,8 +82,12 @@ int main(void) {
         int tempo = beatMachine.getBeatsPerMinute();
         const char tempo_str[3] = {static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
         monitor.printString(tempo_str, 6, 0);
-        const char beat_str[3] = {'0', '/', static_cast<char>('0' + beatMachine.getBeatsPerMeasure())};
-        monitor.printString(beat_str, 6, 1);
+        char beat_str[9] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+        memset(beat_str, 9, beatMachine.getBeatsPerMeasure());
+        char frame = ((beatMachine.getCurrentSubdivison() + 1) * 8) / beatMachine.getSubDivison();
+        beat_str[beatMachine.getCurrentBeat()] = frame;
+
+        monitor.printString(beat_str, 0, 1);
 
         // Print statements
         // int speed = static_cast<int>(tempo_p.Value());

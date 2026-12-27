@@ -37,6 +37,8 @@ class BeatMachine {
         int getBeatsPerMeasure();
         int getSubDivison();
         bool getActive();
+        int getCurrentBeat();
+        int getCurrentSubdivison();
 
         void Process();
     private:
@@ -59,6 +61,9 @@ class BeatMachine {
         int nextDownbeat;
         int nextBeat;
         int nextUpbeat;
+
+        int currentBeat;
+        int currentSubdivison;
 
         void resetAuxillary();
         void updateBeatTimes();
