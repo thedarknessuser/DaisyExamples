@@ -18,9 +18,19 @@ Parameter subDivison_p;
 PolySampler polySampler;
 BeatMachine beatMachine;
 Monitor monitor;
+Joystick joystick;
+
+// Print testing
+bool flicked;
 
 void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::InterleavingOutputBuffer out, size_t size) {    
     for (size_t i = 0; i < size; i += 2) {
+        // Update joystick
+        joystick.Process();
+        if (joystick.leftFlicked()) {
+            flicked = true;
+        }
+        
         // Update beat machine
         // if (hw.button1.RisingEdge()) {
         //     beatMachine.setActive(!beatMachine.getActive());
@@ -63,6 +73,8 @@ int main(void) {
     monitor.printString("tempo:", 0, 0);
     monitor.printString("meter:", 0, 1);
 
+    joystick.Init(sr, hw.adc.GetPtr(1), hw.adc.GetPtr(2), D0);
+
     hw.StartAudio(AudioCallback);
 
     while (1) {
@@ -72,7 +84,15 @@ int main(void) {
         monitor.printString(tempo_str, 6, 0);
 
         // Print statements
-        // hw.PrintLine("%d", hw.adc.Get(0));
+        int speed = static_cast<int>(tempo_p.Value());
+        int x = static_cast<int>(joystick.getXPos() * 100);
+        int y = static_cast<int>(joystick.getYPos() * 100);
+        // hw.PrintLine("tempo: %d, x: %d, y: %d", speed, x, y);
         // hw.PrintLine("%d", static_cast<int>(polySampler.getTime()));
+
+        if (flicked) {
+            hw.PrintLine("flicked");
+            flicked = false;
+        }
     }
 }

@@ -8,7 +8,7 @@ using namespace daisy::seed;
 
 class Joystick {
     public:
-        void Init(DaisySeed* hw, float sr, int adc_x, int adc_y, Pin d);
+        void Init(float sr, uint16_t* adc_x, uint16_t* adc_y, Pin d);
         void Process();
         
         float getXPos();

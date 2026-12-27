@@ -1,13 +1,12 @@
 #include "daisy_seed.h"
 #include "Joystick.h"
 
-#define THRESHOLD 0.8f
+#define THRESHOLD 0.4f
 
 using namespace daisy;
 using namespace daisy::seed;
 
-void Joystick::Init(DaisySeed* hw, float sr, int adc_x, int adc_y, Pin d) {
-    this->hw = hw;
+void Joystick::Init(float sr, uint16_t* adc_x, uint16_t* adc_y, Pin d) {
     this->sr = sr;
     memset(xBuffer, 0, sizeof(xBuffer));
     memset(yBuffer, 0, sizeof(yBuffer));
@@ -24,8 +23,8 @@ void Joystick::Init(DaisySeed* hw, float sr, int adc_x, int adc_y, Pin d) {
     this->flickedTop = false;
     this->flickedBottom = false;
     
-    this->control_x.Init(hw->adc.GetPtr(adc_x), sr);
-    this->control_y.Init(hw->adc.GetPtr(adc_y), sr);
+    this->control_x.Init(adc_x, sr);
+    this->control_y.Init(adc_y, sr);
     this->parameter_x.Init(control_x, -1.0f, 1.0f, Parameter::LINEAR);
     this->parameter_y.Init(control_y, -1.0f, 1.0f, Parameter::LINEAR);
     this->button.Init(d, sr);
@@ -37,7 +36,7 @@ void Joystick::Process() {
     this->button.Debounce();
     
     // Update our buffer for the moving average filter
-    int newValueThreshold = static_cast<int>(this->sr / (5 * 64)); 
+    int newValueThreshold = static_cast<int>(this->sr / (10 * 64)); 
     if (this->counter % newValueThreshold == 0) {
         // Update values if we are on a update frame
         this->xBuffer[counter / newValueThreshold] = this->parameter_x.Value();
@@ -85,7 +84,7 @@ void Joystick::Process() {
     // Update and mod counter
     
     this->counter += 1;
-    this->counter %= static_cast<int>(this->sr / 5);
+    this->counter %= static_cast<int>(this->sr / 10);
 }
 
 float Joystick::getXPos() {
