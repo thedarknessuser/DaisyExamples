@@ -6,8 +6,13 @@
 using namespace daisy;
 using namespace daisy::seed;
 
+void PolySampler::Init(float sr) {
+    this->sr = sr;
+    this->time = 0;
+}
 float PolySampler::Process() {
     int sample = 0;
+    this->time += 1;
     for (int i = 0; i < 8; i++) {
         if (this->bank[i].active) {
             sample += this->bank[i].buffer.ptr[this->bank[i].itr];
@@ -29,12 +34,16 @@ void PolySampler::addPlayback(Buffer buffer) {
         }
     }
 }
+float PolySampler::getTime() {
+    return static_cast<float>(this->time) / this->sr;
+}
 
-void BeatMachine::Init(PolySampler* polySampler) {
+void BeatMachine::Init(PolySampler* polySampler, float sr) {
     this->beatsPerMinute = 60;
     this->beatsPerMeasure = 4;
     this->subDivison = 1;
     this->active = false;
+    this->sr = sr;
     this->resetAuxillary();
     
     this->polySampler = polySampler;
@@ -107,12 +116,10 @@ void BeatMachine::Process() {
         this->polySampler->addPlayback(this->lowWoodBlock);
     }
 
-    System::Delay(this->timeResolution);
-    this->timeCounter += this->timeResolution;
+    this->timeCounter += 1;
 }
 void BeatMachine::resetAuxillary() {
     this->timeCounter = 0;
-    this->timeResolution = 4;
 
     this->nextDownbeat = 0;
     this->nextBeat = 0;
@@ -123,7 +130,7 @@ void BeatMachine::resetAuxillary() {
     this->timeBetweenSubDivison = 0;
 }
 void BeatMachine::updateBeatTimes() {
-    this->timeBetweenBeats = int (1000.0 * (60.0 / this->beatsPerMinute));
+    this->timeBetweenBeats = int (this->sr * (60.0 / this->beatsPerMinute));
     this->timeBetweenMeasures = timeBetweenBeats * this->beatsPerMeasure;
     this->timeBetweenSubDivison = timeBetweenBeats / this->subDivison;
 }

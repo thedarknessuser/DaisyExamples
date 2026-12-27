@@ -14,15 +14,19 @@ struct Bank {
 
 class PolySampler {
     public:
+        void Init(float sr);
         float Process();
         void addPlayback(Buffer buffer);
+        float getTime();
     private:
         Bank bank[8];
+        float sr;
+        int time;
 };
 
 class BeatMachine {
     public:
-        void Init(PolySampler* polySampler);
+        void Init(PolySampler* polySampler, float sr);
         
         void setBeatsPerMinute(int bpm);
         void setBeatsPerMesaure(int bpm);
@@ -40,6 +44,7 @@ class BeatMachine {
         int beatsPerMeasure;
         int subDivison;
         bool active;
+        float sr;
         
         PolySampler* polySampler;
         Buffer highWoodBlock;
@@ -47,8 +52,6 @@ class BeatMachine {
         Buffer lowWoodBlock;
 
         int timeCounter;
-        int timeResolution;
-
         int timeBetweenMeasures;
         int timeBetweenBeats;
         int timeBetweenSubDivison;
