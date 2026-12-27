@@ -117,6 +117,54 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
     
     return I2CHandle::Result::OK;
 }
+I2CHandle::Result Monitor::displaySplash(const unsigned char* bitmap4096) {
+    uint8_t command_buffer[] = {
+        0x20, 0x00, // Set addresing mode to horizontal
+        0x21, 0x00, 0x7F, // Set column range
+        0x22, 0x00, 0x07 // Set page range 
+    };
+
+    if (this->sendCommands(command_buffer, sizeof(command_buffer)) == I2CHandle::Result::ERR) {
+        return I2CHandle::Result::ERR;
+    }
+
+    uint8_t data_buffer[1024] = {0};
+
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 128; j++) {
+            uint8_t b1 = bitmap4096[(i * 512) + j];
+            uint8_t b2 = bitmap4096[(i * 512) + j + 128];
+            uint8_t b3 = bitmap4096[(i * 512) + j + 256];
+            uint8_t b4 = bitmap4096[(i * 512) + j + 384];
+
+            uint8_t result = (b1 << 0) | (b2 << 2) | (b3 << 4) | (b4 << 6);
+            data_buffer[(i * 128) + j] = result;
+        }
+    }
+
+    return this->sendData(data_buffer, sizeof(data_buffer));
+}
+I2CHandle::Result Monitor::setScroll(bool scroll) {
+    // 0x26, 0x00, 0x00, 0b101, 0x07, 0x00, 0xFF, 0x2F // Set scroll
+    if (scroll == true) {
+        uint8_t command_buffer[] = {
+            0x26, // Horizontal scroll command
+            0x00, // Dummy byte
+            0x00, // Start page
+            0b101, // Rate
+            0x07, // End page
+            0x00, // Dummy byte
+            0xFF, // Dummy byte
+            0x2F // Iniate scroll command 
+        };
+        return this->sendCommands(command_buffer, sizeof(command_buffer));
+    } else {
+        uint8_t command_buffer[] = {
+            0x2E
+        };
+        return this->sendCommands(command_buffer, sizeof(command_buffer));
+    }
+}
 
 I2CHandle::Result Monitor::sendCommands(uint8_t* data, int data_len) {
     uint8_t bytes[data_len + 1] = {0};

@@ -11,6 +11,8 @@ class Monitor {
         I2CHandle::Result Init(DaisySeed* hw);
         I2CHandle::Result clearScreen();
         I2CHandle::Result printString(const char* str, int x, int y);
+        I2CHandle::Result displaySplash(const unsigned char* bitmap4096);
+        I2CHandle::Result setScroll(bool scroll);
     private:
         I2CHandle::Config i2c1_config;
         I2CHandle i2c1_handle;

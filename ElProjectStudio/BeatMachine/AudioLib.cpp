@@ -54,6 +54,9 @@ void BeatMachine::Init(PolySampler* polySampler, float sr) {
     this->lowWoodBlock.size = Low_bin_len;
 }
 void BeatMachine::setBeatsPerMinute(int bpm) {
+    if (!this->active) {
+        return;
+    }
     if (bpm < 5) {
         bpm = 5;
     } else if (bpm > 300) {
@@ -62,6 +65,9 @@ void BeatMachine::setBeatsPerMinute(int bpm) {
     this->beatsPerMinute = bpm;
 }
 void BeatMachine::setBeatsPerMesaure(int bpm) {
+    if (!this->active) {
+        return;
+    }
     if (bpm < 1) {
         bpm = 1;
     } else if (bpm > 8) {
@@ -71,6 +77,9 @@ void BeatMachine::setBeatsPerMesaure(int bpm) {
     this->resetAuxillary();
 }
 void BeatMachine::setSubDivsion(int subDivison) {
+    if (!this->active) {
+        return;
+    }
     if (subDivison < 1 || subDivison > 8) {
         subDivison = 1;
     }

@@ -1,4 +1,5 @@
 #include "daisy_seed.h"
+#include "Storage.h"
 #include "AudioLib.h"
 #include "Monitor.h"
 #include "Joystick.h"
@@ -18,6 +19,7 @@ Parameter subDivison_p;
 PolySampler polySampler;
 BeatMachine beatMachine;
 Monitor monitor;
+bool displayTrigger;
 Joystick joystick;
 
 // Print testing
@@ -38,8 +40,10 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
             beatMachine.setSubDivsion(beatMachine.getSubDivison() - 1);
         if (joystick.topFlicked())
             beatMachine.setSubDivsion(beatMachine.getSubDivison() + 1);
-        if (joystick.buttonPressed())
+        if (joystick.buttonPressed()) {
             beatMachine.setActive(!beatMachine.getActive());
+            displayTrigger = true;
+        }
         beatMachine.Process();
 
         float sample = polySampler.Process();
@@ -68,10 +72,10 @@ int main(void) {
     polySampler.Init(sr);
 
     beatMachine.Init(&polySampler, sr);
-    beatMachine.setActive(true);
 
     monitor.Init(&hw);
-    monitor.printString("tempo:", 0, 0);
+    monitor.displaySplash(SplashBitmap);
+    monitor.setScroll(true);
 
     joystick.Init(sr, hw.adc.GetPtr(1), hw.adc.GetPtr(2), D0);
 
@@ -79,15 +83,31 @@ int main(void) {
 
     while (1) {
         // Update display
-        int tempo = beatMachine.getBeatsPerMinute();
-        const char tempo_str[3] = {static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
-        monitor.printString(tempo_str, 6, 0);
-        char beat_str[9] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
-        memset(beat_str, 9, beatMachine.getBeatsPerMeasure());
-        char frame = ((beatMachine.getCurrentSubdivison() + 1) * 8) / beatMachine.getSubDivison();
-        beat_str[beatMachine.getCurrentBeat()] = frame;
-
-        monitor.printString(beat_str, 0, 1);
+        if (displayTrigger) { // Handle init step when state changes
+            if (beatMachine.getActive()) {
+                monitor.setScroll(false);
+                monitor.clearScreen();
+                monitor.printString("tempo:", 0, 0);
+            } else {
+                monitor.clearScreen();
+                monitor.displaySplash(SplashBitmap);
+                monitor.setScroll(true);
+            }
+            displayTrigger = false;
+        }
+        if (beatMachine.getActive()) { // Handles update step depending on state
+            int tempo = beatMachine.getBeatsPerMinute();
+            const char tempo_str[3] = {static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
+            monitor.printString(tempo_str, 6, 0);
+            
+            char beat_str[9] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+            memset(beat_str, 9, beatMachine.getBeatsPerMeasure());
+            char frame = ((beatMachine.getCurrentSubdivison() + 1) * 8) / beatMachine.getSubDivison();
+            beat_str[beatMachine.getCurrentBeat()] = frame;
+            monitor.printString(beat_str, 0, 1);
+        } else {
+            // Animate screen or something
+        }
 
         // Print statements
         // int speed = static_cast<int>(tempo_p.Value());
