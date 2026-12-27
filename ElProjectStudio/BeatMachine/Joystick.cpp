@@ -1,0 +1,112 @@
+#include "daisy_seed.h"
+#include "Joystick.h"
+
+#define THRESHOLD 0.8f
+
+using namespace daisy;
+using namespace daisy::seed;
+
+void Joystick::Init(DaisySeed* hw, float sr, int adc_x, int adc_y, Pin d) {
+    this->hw = hw;
+    this->sr = sr;
+    memset(xBuffer, 0, sizeof(xBuffer));
+    memset(yBuffer, 0, sizeof(yBuffer));
+    this->counter = 0;
+    this->maX = 0.0f;
+    this->maY = 0.0f;
+
+    this->leftDebounce = false;
+    this->rightDebounce = false;
+    this->topDebounce = false;
+    this->bottomDebounce = false;
+    this->flickedLeft = false;
+    this->flickedRight = false;
+    this->flickedTop = false;
+    this->flickedBottom = false;
+    
+    this->control_x.Init(hw->adc.GetPtr(adc_x), sr);
+    this->control_y.Init(hw->adc.GetPtr(adc_y), sr);
+    this->parameter_x.Init(control_x, -1.0f, 1.0f, Parameter::LINEAR);
+    this->parameter_y.Init(control_y, -1.0f, 1.0f, Parameter::LINEAR);
+    this->button.Init(d, sr);
+}
+void Joystick::Process() {
+    // Update sensor values
+    this->parameter_x.Process();
+    this->parameter_y.Process();
+    this->button.Debounce();
+    
+    // Update our buffer for the moving average filter
+    int newValueThreshold = static_cast<int>(this->sr / (5 * 64)); 
+    if (this->counter % newValueThreshold == 0) {
+        // Update values if we are on a update frame
+        this->xBuffer[counter / newValueThreshold] = this->parameter_x.Value();
+        this->yBuffer[counter / newValueThreshold] = this->parameter_y.Value();
+
+        // Compute moving average values
+        float xSum = 0.0;
+        float ySum = 0.0;
+
+        for (int i = 0; i < 64; i++) {
+            xSum += xBuffer[i];
+            ySum += yBuffer[i];
+        }
+
+        this->maX = xSum / 64.0f;
+        this->maY = ySum / 64.0f;
+    }
+    
+    // Compute flick directions
+
+    bool leftCondition = this->maX < -THRESHOLD;
+    bool rightCondition = this->maX > THRESHOLD;
+    bool topCondition = this->maY < -THRESHOLD;
+    bool bottomCondition = this->maY > THRESHOLD;
+
+    this->flickedLeft = false;
+    this->flickedRight = false;
+    this->flickedTop = false;
+    this->flickedBottom = false;
+
+    if (!this->leftDebounce && leftCondition)
+        this->flickedLeft = true;
+    if (!this->rightDebounce && rightCondition)
+        this->flickedRight = true;
+    if (!this->topDebounce && topCondition)
+        this->flickedTop = true;
+    if (!this->bottomDebounce && bottomCondition)
+        this->flickedBottom = true;
+
+    this->leftDebounce = leftCondition;
+    this->rightDebounce = rightCondition;
+    this->topDebounce = topCondition;
+    this->bottomDebounce = bottomCondition;
+
+    // Update and mod counter
+    
+    this->counter += 1;
+    this->counter %= static_cast<int>(this->sr / 5);
+}
+
+float Joystick::getXPos() {
+    return this->maX;
+}
+float Joystick::getYPos() {
+    return this->maY;
+}
+
+bool Joystick::leftFlicked() {
+    return this->flickedLeft;
+}
+bool Joystick::rightFlicked() {
+    return this->flickedRight;
+}
+bool Joystick::topFlicked() {
+    return this->flickedTop;
+}
+bool Joystick::bottomFlicked() {
+    return this->flickedBottom;
+}
+bool Joystick::buttonPressed() {
+    return this->button.RisingEdge();
+}

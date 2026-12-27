@@ -2,7 +2,6 @@
 #define MONITOR_H
 
 #include "daisy_seed.h"
-#include "daisysp.h"
 
 using namespace daisy;
 using namespace daisy::seed;

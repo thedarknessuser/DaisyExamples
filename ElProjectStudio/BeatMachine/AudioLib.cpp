@@ -1,5 +1,4 @@
 #include "daisy_seed.h"
-#include "daisysp.h"
 #include "AudioLib.h"
 #include "Storage.h"
 

@@ -1,14 +1,14 @@
 #include "daisy_seed.h"
-#include "daisysp.h"
 #include "AudioLib.h"
 #include "Monitor.h"
+#include "Joystick.h"
 
 using namespace daisy;
 using namespace daisy::seed;
 
 DaisySeed hw;
 
-const int num_adc_channels = 1;
+const int num_adc_channels = 3;
 AdcChannelConfig adc_config[num_adc_channels];
 AnalogControl tempo_knob;
 AnalogControl subDivison_knob;
@@ -45,6 +45,8 @@ int main(void) {
     hw.PrintLine("got print confirmation message");
 
     adc_config[0].InitSingle(A0);
+    adc_config[1].InitSingle(A1);
+    adc_config[2].InitSingle(A2);
     hw.adc.Init(adc_config, num_adc_channels);
     hw.adc.Start();
 
