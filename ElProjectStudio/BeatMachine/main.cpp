@@ -21,9 +21,6 @@ bool displayTrigger;
 Joystick joystick;
 Slider slider;
 
-// Print testing
-// bool flicked;
-
 void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::InterleavingOutputBuffer out, size_t size) {    
     for (size_t i = 0; i < size; i += 2) {
         // Update joystick
@@ -35,18 +32,19 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
             beatMachine.setBeatsPerMinute(slider.Value());
         } else {
             // update volume
+            polySampler.setAmp(slider.Value() / 30.0f);
         }
         
-        if (joystick.leftFlicked())
+        if (joystick.leftFlicked() && !joystick.buttonHeld())
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() - 1);
-        if (joystick.rightFlicked())
+        if (joystick.rightFlicked() && !joystick.buttonHeld())
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() + 1);
-        if (joystick.bottomFlicked()) {
+        if (joystick.bottomFlicked() && !joystick.buttonHeld()) {
             int subDivison = beatMachine.getSubDivison();
             int change = (subDivison == 8 || subDivison == 6) ? 2 : 1;
             beatMachine.setSubDivsion(subDivison - change);
         }
-        if (joystick.topFlicked()) {
+        if (joystick.topFlicked() && !joystick.buttonHeld()) {
             int subDivison = beatMachine.getSubDivison();
             int change = (subDivison == 4 || subDivison == 6) ? 2 : 1;
             beatMachine.setSubDivsion(subDivison + change);
@@ -123,10 +121,5 @@ int main(void) {
         // int y = static_cast<int>(joystick.getYPos() * 100);
         // hw.PrintLine("tempo: %d, x: %d, y: %d", speed, x, y);
         // hw.PrintLine("%d", static_cast<int>(joystick.getButtonHeldTime() * 100));
-
-        // if (flicked) {
-        //     hw.PrintLine("flicked");
-        //     flicked = false;
-        // }
     }
 }

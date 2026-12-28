@@ -10,6 +10,7 @@ using namespace daisy::seed;
 void PolySampler::Init(float sr) {
     this->sr = sr;
     this->time = 0;
+    this->amp = 5.0f;
 }
 float PolySampler::Process() {
     float sample = 0;
@@ -23,7 +24,7 @@ float PolySampler::Process() {
             }
         }
     }
-    return sample;
+    return sample * this->amp;
 }
 void PolySampler::addPlayback(Buffer buffer) {
     for (int i = 0; i < 8; i++) {
@@ -34,6 +35,17 @@ void PolySampler::addPlayback(Buffer buffer) {
             break;
         }
     }
+}
+void PolySampler::setAmp(float amp) {
+    if (amp < 0.0f) {
+        amp = 0.0f;
+    } else if (amp > 10.0f) {
+        amp = 10.0f;
+    }
+    this->amp = amp;
+}
+float PolySampler::getAmp() {
+    return this->amp;
 }
 float PolySampler::getTime() {
     return static_cast<float>(this->time) / this->sr;

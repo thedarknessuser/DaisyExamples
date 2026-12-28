@@ -17,10 +17,13 @@ class PolySampler {
         void Init(float sr);
         float Process();
         void addPlayback(Buffer buffer);
+        void setAmp(float amp);
+        float getAmp();
         float getTime();
     private:
         Bank bank[8];
         float sr;
+        float amp;
         int time;
 };
 
