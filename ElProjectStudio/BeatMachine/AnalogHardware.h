@@ -13,12 +13,14 @@ class Joystick {
         
         float getXPos();
         float getYPos();
+        bool buttonReleased();
+        bool buttonHeld();
+        float getButtonHeldTime();
         
         bool leftFlicked();
         bool rightFlicked();
         bool topFlicked();
         bool bottomFlicked();
-        bool buttonPressed();
     private:
         float sr;
         float xBuffer[64];
@@ -26,6 +28,8 @@ class Joystick {
         int counter;
         float maX; // Stands for moving average x. Value between -1 and 1
         float maY;
+        int buttonHeldCounter;
+        bool lastFrameButtonState;
 
         bool leftDebounce;
         bool rightDebounce;

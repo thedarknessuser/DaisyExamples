@@ -4,6 +4,8 @@
 #include "Monitor.h"
 #include "AnalogHardware.h"
 
+#define HOLDTHRES 0.3f
+
 using namespace daisy;
 using namespace daisy::seed;
 
@@ -26,9 +28,15 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
     for (size_t i = 0; i < size; i += 2) {
         // Update joystick
         joystick.Process();
+        slider.Process();
         
         // Update beat machine
-        beatMachine.setBeatsPerMinute(slider.Process());
+        if (joystick.getButtonHeldTime() < HOLDTHRES) {
+            beatMachine.setBeatsPerMinute(slider.Value());
+        } else {
+            // update volume
+        }
+        
         if (joystick.leftFlicked())
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() - 1);
         if (joystick.rightFlicked())
@@ -43,7 +51,7 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
             int change = (subDivison == 4 || subDivison == 6) ? 2 : 1;
             beatMachine.setSubDivsion(subDivison + change);
         }
-        if (joystick.buttonPressed()) {
+        if (joystick.buttonReleased() && joystick.getButtonHeldTime() < HOLDTHRES) {
             beatMachine.setActive(!beatMachine.getActive());
             displayTrigger = true;
         }
@@ -85,14 +93,19 @@ int main(void) {
         if (displayTrigger) { // Handle init step when state changes
             if (beatMachine.getActive()) {
                 monitor.clearScreen();
-                monitor.printString("tempo:", 0, 0);
             }
             displayTrigger = false;
         }
         if (beatMachine.getActive()) { // Handles update step depending on state
-            int tempo = beatMachine.getBeatsPerMinute();
-            const char tempo_str[3] = {static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
-            monitor.printString(tempo_str, 6, 0);
+            int tempo = slider.Value();
+            if (joystick.getButtonHeldTime() < HOLDTHRES) {
+                const char tempo_str[9] = {'t', 'e', 'm', 'p', 'o', ':', static_cast<char>('0' + (tempo / 100)), static_cast<char>('0' + ((tempo / 10) % 10)), static_cast<char>('0' + (tempo % 10))};
+                monitor.printString(tempo_str, 0, 0);
+            } else {
+                int volume = tempo / 3;
+                const char volume_str[9] = {'v', 'o', 'l', ':', static_cast<char>('0' + (volume / 100)), static_cast<char>('0' + ((volume / 10) % 10)), static_cast<char>('0' + (volume % 10)), '%', ' '};
+                monitor.printString(volume_str, 0, 0);
+            }
             
             char beat_str[9] = {' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
             memset(beat_str, 9, beatMachine.getBeatsPerMeasure());
@@ -109,7 +122,7 @@ int main(void) {
         // int x = static_cast<int>(joystick.getXPos() * 100);
         // int y = static_cast<int>(joystick.getYPos() * 100);
         // hw.PrintLine("tempo: %d, x: %d, y: %d", speed, x, y);
-        // hw.PrintLine("%d", static_cast<int>(polySampler.getTime()));
+        // hw.PrintLine("%d", static_cast<int>(joystick.getButtonHeldTime() * 100));
 
         // if (flicked) {
         //     hw.PrintLine("flicked");

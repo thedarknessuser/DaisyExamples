@@ -33,7 +33,14 @@ void Joystick::Process() {
     // Update sensor values
     this->parameter_x.Process();
     this->parameter_y.Process();
+    
+    this->lastFrameButtonState = this->button.Pressed(); // This is done so held counter doesn't reset until the frame after falling edge
     this->button.Debounce();
+    if (this->lastFrameButtonState) {
+        this->buttonHeldCounter += 1;
+    } else {
+        this->buttonHeldCounter = 0;
+    }
     
     // Update our buffer for the moving average filter
     int newValueThreshold = static_cast<int>(this->sr / (10 * 64)); 
@@ -93,6 +100,15 @@ float Joystick::getXPos() {
 float Joystick::getYPos() {
     return this->maY;
 }
+bool Joystick::buttonReleased() {
+    return !this->button.Pressed() && this->lastFrameButtonState;
+}
+bool Joystick::buttonHeld() {
+    return this->button.Pressed();
+}
+float Joystick::getButtonHeldTime() {
+    return static_cast<float>(this->buttonHeldCounter) / this->sr;
+}
 
 bool Joystick::leftFlicked() {
     return this->flickedLeft;
@@ -105,9 +121,6 @@ bool Joystick::topFlicked() {
 }
 bool Joystick::bottomFlicked() {
     return this->flickedBottom;
-}
-bool Joystick::buttonPressed() {
-    return this->button.RisingEdge();
 }
 
 void Slider::Init(float sr, uint16_t* adc_x, float min, float max) {

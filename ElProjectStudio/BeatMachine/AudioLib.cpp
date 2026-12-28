@@ -185,6 +185,7 @@ void BeatMachine::Process() {
         updateBeatTimes();
         this->currentSubdivison += 1;
 
+        this->nextBeat = this->nextUpbeat + (this->timeBetweenSubDivison * (this->subDivison - this->currentSubdivison));
         this->nextUpbeat += this->timeBetweenSubDivison;
 
         this->polySampler->addPlayback(this->lowWoodBlock);
