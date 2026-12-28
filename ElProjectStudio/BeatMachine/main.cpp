@@ -57,7 +57,7 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
 
 int main(void) {
     hw.Init();
-    hw.SetAudioBlockSize(4);
+    hw.SetAudioBlockSize(2);
     hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     float sr = hw.AudioSampleRate(); // By definition, sampling rate is the rate at samples get processed. This means the audiocallback function rate scales inversley with block size.
     hw.StartLog();
@@ -102,7 +102,6 @@ int main(void) {
         } else {
             int scroll = static_cast<int>(polySampler.getTime() * 3) % 128; 
             monitor.displaySplash(SplashBitmap, LogoBitmap, scroll);
-            System::Delay(50);
         }
 
         // Print statements
