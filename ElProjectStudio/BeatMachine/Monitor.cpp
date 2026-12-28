@@ -8,7 +8,7 @@ using namespace daisy::seed;
 I2CHandle::Result Monitor::Init(DaisySeed* hw) {
     this->i2c1_config.periph = I2CHandle::Config::Peripheral::I2C_1;
     this->i2c1_config.mode = I2CHandle::Config::Mode::I2C_MASTER;
-    this->i2c1_config.speed = I2CHandle::Config::Speed::I2C_100KHZ;
+    this->i2c1_config.speed = I2CHandle::Config::Speed::I2C_400KHZ;
     this->i2c1_config.pin_config.scl = seed::D11;
     this->i2c1_config.pin_config.sda = seed::D12;
     this->address = 0x3C;
@@ -112,8 +112,6 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
         
         itr += 1;
     }
-
-    this->hw->PrintLine("length is %d", itr);
     
     return I2CHandle::Result::OK;
 }
@@ -148,10 +146,10 @@ I2CHandle::Result Monitor::setScroll(bool scroll) {
     // 0x26, 0x00, 0x00, 0b101, 0x07, 0x00, 0xFF, 0x2F // Set scroll
     if (scroll == true) {
         uint8_t command_buffer[] = {
-            0x26, // Horizontal scroll command
+            0x27, // Horizontal scroll command
             0x00, // Dummy byte
             0x00, // Start page
-            0b101, // Rate
+            0b001, // Rate
             0x07, // End page
             0x00, // Dummy byte
             0xFF, // Dummy byte

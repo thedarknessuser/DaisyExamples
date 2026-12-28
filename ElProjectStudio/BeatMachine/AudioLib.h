@@ -2,7 +2,7 @@
 #define AUDIOLIB_H
 
 struct Buffer {
-    const unsigned char* ptr;
+    const float* ptr;
     int size;
 };
 

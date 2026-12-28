@@ -1,8 +1,10 @@
 #include "daisy_seed.h"
+#include "daisysp.h"
 #include "AudioLib.h"
 #include "Storage.h"
 
 using namespace daisy;
+using namespace daisysp;
 using namespace daisy::seed;
 
 void PolySampler::Init(float sr) {
@@ -10,7 +12,7 @@ void PolySampler::Init(float sr) {
     this->time = 0;
 }
 float PolySampler::Process() {
-    int sample = 0;
+    float sample = 0;
     this->time += 1;
     for (int i = 0; i < 8; i++) {
         if (this->bank[i].active) {
@@ -21,7 +23,7 @@ float PolySampler::Process() {
             }
         }
     }
-    return (sample - 128) / 128.0f;
+    return sample;
 }
 void PolySampler::addPlayback(Buffer buffer) {
     for (int i = 0; i < 8; i++) {
@@ -43,15 +45,55 @@ void BeatMachine::Init(PolySampler* polySampler, float sr) {
     this->subDivison = 1;
     this->active = false;
     this->sr = sr;
-    this->resetAuxillary();
-    
     this->polySampler = polySampler;
-    this->highWoodBlock.ptr = High_bin;
-    this->highWoodBlock.size = High_bin_len;
-    this->midWoodBlock.ptr = Mid_bin;
-    this->midWoodBlock.size = Mid_bin_len;
-    this->lowWoodBlock.ptr = Low_bin;
-    this->lowWoodBlock.size = Low_bin_len;
+    this->resetAuxillary();
+
+    Resonator resonator;
+    WhiteNoise noise;
+    resonator.Init(0.2f, 24, sr);
+    noise.Init();
+
+    int buffer_size = static_cast<int>(sr / 8); // each buffer will last a 1/8th a second
+    float* buffer_ptr = (float*) calloc(buffer_size * 3, sizeof(float));
+    if (buffer_ptr == NULL) {
+        return; // Don't write into unsafe memory
+    }
+
+    for (int i = 0; i < 3; i++) {
+
+        switch (i) {
+            case 0: // Down beat
+                resonator.SetFreq(1760.0f);
+                resonator.SetBrightness(0.35f);
+                resonator.SetDamping(0.15f);
+                resonator.SetStructure(0.75f);
+                noise.SetAmp(0.90f);
+                break;
+            case 1: // Normal beat
+                resonator.SetFreq(440.0f);
+                noise.SetAmp(0.70f);
+                break;
+            case 2:
+                resonator.SetFreq(220.0f);
+                noise.SetAmp(0.40f);
+                break; // Up beat
+        }
+
+        for (int j = 0; j < buffer_size; j++) {
+            float excitation = 0.0;
+            if (j < static_cast<int>(sr * 0.015f)) { // 15 ms
+                excitation = noise.Process();
+            }
+            buffer_ptr[(i * buffer_size) + j] = resonator.Process(excitation);
+        }
+    }
+
+    this->highWoodBlock.ptr = buffer_ptr;
+    this->highWoodBlock.size = buffer_size;
+    this->midWoodBlock.ptr = &buffer_ptr[buffer_size];
+    this->midWoodBlock.size = buffer_size;
+    this->lowWoodBlock.ptr = &buffer_ptr[buffer_size * 2];
+    this->lowWoodBlock.size = buffer_size;
 }
 void BeatMachine::setBeatsPerMinute(int bpm) {
     if (!this->active) {
