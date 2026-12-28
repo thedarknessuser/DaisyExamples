@@ -2,7 +2,7 @@
 #include "Storage.h"
 #include "AudioLib.h"
 #include "Monitor.h"
-#include "Joystick.h"
+#include "AnalogHardware.h"
 
 using namespace daisy;
 using namespace daisy::seed;
@@ -11,16 +11,13 @@ DaisySeed hw;
 
 const int num_adc_channels = 3;
 AdcChannelConfig adc_config[num_adc_channels];
-AnalogControl tempo_knob;
-AnalogControl subDivison_knob;
-Parameter tempo_p;
-Parameter subDivison_p;
 
 PolySampler polySampler;
 BeatMachine beatMachine;
 Monitor monitor;
 bool displayTrigger;
 Joystick joystick;
+Slider slider;
 
 // Print testing
 // bool flicked;
@@ -31,7 +28,7 @@ void AudioCallback(AudioHandle::InterleavingInputBuffer in, AudioHandle::Interle
         joystick.Process();
         
         // Update beat machine
-        beatMachine.setBeatsPerMinute(tempo_p.Process());
+        beatMachine.setBeatsPerMinute(slider.Process());
         if (joystick.leftFlicked())
             beatMachine.setBeatsPerMesaure(beatMachine.getBeatsPerMeasure() - 1);
         if (joystick.rightFlicked())
@@ -72,18 +69,14 @@ int main(void) {
     hw.adc.Init(adc_config, num_adc_channels);
     hw.adc.Start();
 
-    tempo_knob.Init(hw.adc.GetPtr(0), sr);
-    tempo_p.Init(tempo_knob, 30, 300, Parameter::LINEAR);
-
     polySampler.Init(sr);
-
     beatMachine.Init(&polySampler, sr);
 
     monitor.Init(&hw);
-    monitor.displaySplash(SplashBitmap);
-    monitor.setScroll(true);
+    monitor.displaySplash(SplashBitmap, LogoBitmap, 0);
 
     joystick.Init(sr, hw.adc.GetPtr(1), hw.adc.GetPtr(2), D0);
+    slider.Init(sr, hw.adc.GetPtr(0), 30, 300);
 
     hw.StartAudio(AudioCallback);
 
@@ -91,13 +84,8 @@ int main(void) {
         // Update display
         if (displayTrigger) { // Handle init step when state changes
             if (beatMachine.getActive()) {
-                monitor.setScroll(false);
                 monitor.clearScreen();
                 monitor.printString("tempo:", 0, 0);
-            } else {
-                monitor.clearScreen();
-                monitor.displaySplash(SplashBitmap);
-                monitor.setScroll(true);
             }
             displayTrigger = false;
         }
@@ -112,7 +100,9 @@ int main(void) {
             beat_str[beatMachine.getCurrentBeat()] = frame;
             monitor.printString(beat_str, 0, 1);
         } else {
-            // Animate screen or something
+            int scroll = static_cast<int>(polySampler.getTime() * 3) % 128; 
+            monitor.displaySplash(SplashBitmap, LogoBitmap, scroll);
+            System::Delay(50);
         }
 
         // Print statements

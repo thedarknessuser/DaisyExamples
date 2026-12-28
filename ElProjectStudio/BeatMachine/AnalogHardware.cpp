@@ -1,5 +1,5 @@
 #include "daisy_seed.h"
-#include "Joystick.h"
+#include "AnalogHardware.h"
 
 #define THRESHOLD 0.4f
 
@@ -108,4 +108,43 @@ bool Joystick::bottomFlicked() {
 }
 bool Joystick::buttonPressed() {
     return this->button.RisingEdge();
+}
+
+void Slider::Init(float sr, uint16_t* adc_x, float min, float max) {
+    this->sr = sr;
+    memset(xBuffer, 0, sizeof(xBuffer));
+    this->counter = 0;
+    this->maX = 0.0f;
+    
+    this->control_x.Init(adc_x, sr);
+    this->parameter_x.Init(control_x, min, max, Parameter::LINEAR);
+}
+float Slider::Process() {
+    // Update sensor values
+    this->parameter_x.Process();
+    
+    // Update our buffer for the moving average filter
+    int newValueThreshold = static_cast<int>(this->sr / (5 * 64)); 
+    if (this->counter % newValueThreshold == 0) {
+        // Update values if we are on a update frame
+        this->xBuffer[counter / newValueThreshold] = this->parameter_x.Value();
+
+        // Compute moving average values
+        float xSum = 0.0;
+
+        for (int i = 0; i < 64; i++) {
+            xSum += xBuffer[i];
+        }
+
+        this->maX = xSum / 64.0f;
+    }
+
+    // Update and mod counter
+    this->counter += 1;
+    this->counter %= static_cast<int>(this->sr / 5);
+
+    return this->maX;
+}
+float Slider::Value() {
+    return this->maX;
 }

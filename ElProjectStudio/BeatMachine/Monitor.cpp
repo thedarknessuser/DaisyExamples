@@ -115,7 +115,9 @@ I2CHandle::Result Monitor::printString(const char* str, int x, int y) {
     
     return I2CHandle::Result::OK;
 }
-I2CHandle::Result Monitor::displaySplash(const unsigned char* bitmap4096) {
+I2CHandle::Result Monitor::displaySplash(const unsigned char* bitmap4096, const unsigned char* bitmap1536, uint8_t scroll) {
+    scroll %= 128;
+    
     uint8_t command_buffer[] = {
         0x20, 0x00, // Set addresing mode to horizontal
         0x21, 0x00, 0x7F, // Set column range
@@ -136,13 +138,54 @@ I2CHandle::Result Monitor::displaySplash(const unsigned char* bitmap4096) {
             uint8_t b4 = bitmap4096[(i * 512) + j + 384];
 
             uint8_t result = (b1 << 0) | (b2 << 2) | (b3 << 4) | (b4 << 6);
-            data_buffer[(i * 128) + j] = result;
+            data_buffer[(i * 128) + ((j + scroll) % 128)] = result;
+        }
+    }
+
+    if (bitmap1536 != NULL) {     
+        for (int i = 0; i < 6; i++) {
+            for (int j = 0; j < 64; j++) {
+                uint8_t b1 = bitmap1536[(i * 256) + j];
+                uint8_t b2 = bitmap1536[(i * 256) + j + 64];
+                uint8_t b3 = bitmap1536[(i * 256) + j + 128];
+                uint8_t b4 = bitmap1536[(i * 256) + j + 192];
+
+                uint8_t result = (b1 << 0) | (b2 << 2) | (b3 << 4) | (b4 << 6);
+                data_buffer[((i + 1) * 128) + j + 32] = result;
+            }
         }
     }
 
     return this->sendData(data_buffer, sizeof(data_buffer));
 }
-I2CHandle::Result Monitor::setScroll(bool scroll) {
+I2CHandle::Result Monitor::displayLogo(const unsigned char* bitmap1536) {
+    uint8_t command_buffer[] = {
+        0x20, 0x00, // Set addresing mode to horizontal
+        0x21, 0x20, 0x5F, // Set column range
+        0x22, 0x01, 0x06 // Set page range 
+    };
+
+    if (this->sendCommands(command_buffer, sizeof(command_buffer)) == I2CHandle::Result::ERR) {
+        return I2CHandle::Result::ERR;
+    }
+
+    uint8_t data_buffer[384] = {0};
+
+    for (int i = 0; i < 6; i++) {
+        for (int j = 0; j < 64; j++) {
+            uint8_t b1 = bitmap1536[(i * 256) + j];
+            uint8_t b2 = bitmap1536[(i * 256) + j + 64];
+            uint8_t b3 = bitmap1536[(i * 256) + j + 128];
+            uint8_t b4 = bitmap1536[(i * 256) + j + 192];
+
+            uint8_t result = (b1 << 0) | (b2 << 2) | (b3 << 4) | (b4 << 6);
+            data_buffer[(i * 64) + j] = result;
+        }
+    }
+
+    return this->sendData(data_buffer, sizeof(data_buffer));
+}
+I2CHandle::Result Monitor::setHardwareScroll(bool scroll) {
     // 0x26, 0x00, 0x00, 0b101, 0x07, 0x00, 0xFF, 0x2F // Set scroll
     if (scroll == true) {
         uint8_t command_buffer[] = {

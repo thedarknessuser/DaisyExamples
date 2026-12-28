@@ -1,5 +1,5 @@
-#ifndef JOYSTICK_H
-#define JOYSTICK_H
+#ifndef ANALOGHARDWARE_H
+#define ANALOGHARDWARE_H
 
 #include "daisy_seed.h"
 
@@ -20,7 +20,6 @@ class Joystick {
         bool bottomFlicked();
         bool buttonPressed();
     private:
-        DaisySeed* hw;
         float sr;
         float xBuffer[64];
         float yBuffer[64];
@@ -42,7 +41,21 @@ class Joystick {
         Parameter parameter_x;
         Parameter parameter_y;
         Switch button;
+};
 
+class Slider {
+    public:
+        void Init(float sr, uint16_t* adc_x, float min, float max);
+        float Process();
+        float Value();
+    private:
+        float sr;
+        float xBuffer[64];
+        int counter;
+        float maX; // Stands for moving average x. Value between min and max
+
+        AnalogControl control_x;
+        Parameter parameter_x;
 };
 
 #endif

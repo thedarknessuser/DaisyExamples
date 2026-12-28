@@ -2,7 +2,7 @@
 TARGET = BeatMachine
 
 # Sources
-CPP_SOURCES = Beat.cpp AudioLib.cpp Monitor.cpp Joystick.cpp
+CPP_SOURCES = main.cpp AudioLib.cpp Monitor.cpp AnalogHardware.cpp
 
 # Library Locations
 LIBDAISY_DIR = ../../libDaisy
